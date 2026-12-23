@@ -60,8 +60,9 @@ without a report counts as no longer working.
 
 squadview appends one line per event (an agent starts or reports, a row is sent
 back or resolved, a squad starts or clears, an error) to `/logs/squadview.log`,
-as `<UTC time> <INFO|ERROR> <event> <detail>`: agent names, states and run and
-round numbers only, never tasks, prompts or tool input. `/logs` is the in-memory
+as `<UTC time> <INFO|ERROR> <event> <detail>`: agent names, states, run and
+round numbers, and on a start what the agent works on (its task description,
+cut to 60 characters), never prompts, reports or tool input. `/logs` is the in-memory
 folder AI_env provides; without it nothing is written.
 
 ## Install

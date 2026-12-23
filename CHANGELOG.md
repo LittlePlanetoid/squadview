@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### 🚀 Features
+
+- A sub-agent's `start` line in `/logs/squadview.log` says what it works on:
+  its task description, on one line and cut to 60 characters; prompts and
+  report text still never reach the log (#71)
+
 ### 📚 Documentation
 
 - Technical documentation built with TypeDoc from the code's doc comments

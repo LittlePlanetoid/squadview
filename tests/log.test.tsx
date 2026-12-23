@@ -2,7 +2,7 @@ import { expect, mock, test } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
 
 const agent = (id: string, name: string, status: 'running' | 'idle') => ({
-  id, name, description: `secret task of ${name}`, type: 'general-purpose', status, kind: 'local_agent' as const,
+  id, name, description: `task of ${name}`, type: 'general-purpose', status, kind: 'local_agent' as const,
   taskStatus: 'running' as const, label: name, startTime: 0, cwd: '/', tokenCount: 0, tokenSamples: [], hasRow: true,
 })
 const SPAWN = { tool_use_id: 't', prompt: 'secret prompt', description: 'x', subagentType: 'general-purpose', provider: { plugin: 'engine', tier: 'core' }, parentModel: 'm', background: true, fork: false } as const
@@ -27,7 +27,9 @@ const setup = (on: Parameters<TestBody>[1], $: Parameters<TestBody>[0], fail?: '
     lines.push(e.argv.at(-2)!)
     return { value: { exitCode: 0, stdout: '', stderr: '' } }
   })
-  const start = async (id: string, name: string) => { list = [...list, agent(id, name, 'running')]; await $.agent.spawn(SPAWN) }
+  const start = async (id: string, name: string, description?: string) => {
+    list = [...list, { ...agent(id, name, 'running'), ...(description === undefined ? {} : { description }) }]; await $.agent.spawn(SPAWN)
+  }
   const done = async (id: string) => { list = list.map(a => (a.id === id ? { ...a, status: 'idle' as const } : a)); await $.agent.report(report(id)) }
   const resume = async (id: string) => { list = list.map(a => (a.id === id ? { ...a, status: 'running' as const } : a)); await $.tool.call({ tool: 'Read', file_path: '/a', agentId: id }) }
   const draw = async () => { await (await $.ui.mount({ plugin: 'squadview', surface: 'terminal', component: 'AbovePrompt', props: PROPS })).unmount() }
@@ -36,12 +38,12 @@ const setup = (on: Parameters<TestBody>[1], $: Parameters<TestBody>[0], fail?: '
   return { start, done, resume, draw, drop, logged }
 }
 
-test('a start and a report each append one line: time, level, event, names and numbers only', async ($, on) => {
+test('a start and a report each append one line: time, level, event, names, numbers and the task, never the prompt or report', async ($, on) => {
   const { start, done, logged } = setup(on, $)
   await start('d', 'dev-63')
   await done('d')
   const lines = await logged()
-  expect(lines.map(l => l.replace(/^\S+ /, ''))).toEqual(['INFO squad run 1', 'INFO start dev-63 run 1', 'INFO report dev-63 completed run 1 round 1'])
+  expect(lines.map(l => l.replace(/^\S+ /, ''))).toEqual(['INFO squad run 1', 'INFO start dev-63 run 1: task of dev-63', 'INFO report dev-63 completed run 1 round 1'])
   for (const l of lines) {
     expect(l).toMatch(LINE)
     expect(l).not.toContain('secret')
@@ -72,3 +74,12 @@ for (const [fail, what] of [['exit', 'missing'], ['throw', 'read-only']] as cons
     expect(await logged()).toEqual([])
   })
 }
+
+test('the task in a start line is one line of at most 60 characters; none adds nothing', async ($, on) => {
+  const { start, logged } = setup(on, $)
+  await start('d', 'dev', `fix the parser\nthen ${'x'.repeat(80)}`)
+  await start('r', 'reviewer', '')
+  const lines = (await logged()).map(l => l.replace(/^\S+ /, ''))
+  expect(lines).toContain(`INFO start dev run 1: fix the parser then ${'x'.repeat(40)}`)
+  expect(lines).toContain('INFO start reviewer run 1')
+})

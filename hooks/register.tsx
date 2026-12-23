@@ -32,7 +32,8 @@ type $ = Parameters<typeof read>[0]
 
 // the run log: AI_env provides /logs; a hooks module has no Node and $.fs has no append, so `sh >>` appends. A missing
 // or read-only /logs fails the redirect (never creating it) and the line is dropped. Lines queue so they stay in order,
-// and nobody awaits them. Only names, states and numbers: never a task, prompt or tool input
+// and nobody awaits them. Only names, states, numbers and a start's task description (cut to 60 characters): never a
+// prompt, report or tool input
 const LOG = '/logs/squadview.log'
 let logged = Promise.resolve()
 function log($: EngineInterface, level: 'INFO' | 'ERROR', event: string, detail = '') {
@@ -147,7 +148,7 @@ export const register: Register = on => {
       })
       const n = (await read($, squad)).n
       if (n !== s.n) log($, 'INFO', 'squad', `run ${n}`)
-      log($, 'INFO', 'start', `${me?.name ?? '-'} run ${n}`)
+      log($, 'INFO', 'start', `${me?.name ?? '-'} run ${n}${task ? `: ${[...task].slice(0, 60).join('')}` : ''}`)
       await update($, lastTool, m => ({ ...m, [id]: '' }))
       const t = await tick($)
       await update($, startedAt, m => ({ ...m, [id]: t }))

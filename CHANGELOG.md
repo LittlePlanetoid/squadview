@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-28
+
 ### 🚀 Features
 
 - A sub-agent's `start` line in `/logs/squadview.log` says what it works on:
